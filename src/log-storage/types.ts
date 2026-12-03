@@ -317,7 +317,31 @@ export interface LogStorageOptions {
 
 
     /**
-     * Allow context properties that are prefixed with '_dangerous' to not be stripped of sensitive data. Useful to allow some tracking IDs through.
+     * Keep values logged under a `_dangerous`-prefixed context key exactly as logged, skipping masking.
+     *
+     * The prefix is the caller saying "I know this may be sensitive; let it through", like React's
+     * `dangerouslySetInnerHTML`. It asks for more visibility, never less, and only a store built with this
+     * option grants it. In every other store the prefix does nothing: the value is masked exactly as it would
+     * be under any other key.
+     *
+     * The prefix never hides a value. To hide one whatever it holds, give its key a sensitive name instead
+     * (see {@link redact_sensitive_context_keys}).
+     *
+     * @default false
+     *
+     * @example
+     * // Logged: { order: 'order 123456789123456789', _dangerous_order: 'order 123456789123456789' }
+     * // A default store records:    { order: 'order 12...89', _dangerous_order: 'order 12...89' }
+     * // A permitting store records: { order: 'order 12...89', _dangerous_order: 'order 123456789123456789' }
+     *
+     * @remarks
+     * - Any key starting with `_dangerous` counts (case-sensitive), at any depth of the context.
+     * - Only a string or number directly under the key is kept as logged. Values inside an object or array
+     *   under it are masked by their own keys.
+     * - In a permitting store the prefix beats key-name redaction: `_dangerous_password` is recorded readable.
+     *   In every other store it is redacted for its name, like `password`.
+     * - A call cannot grant it ({@link LogCallMaskingOptions}), and a `ChannelsLogStorage` facade takes no
+     *   masking options: each child store decides for itself.
      */
     permit_dangerous_context_properties?: boolean,
 

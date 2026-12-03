@@ -44,6 +44,33 @@ const span = startTrace('validate', undefined, undefined, parentSpan);
 ```
 
 
+# What gets masked
+
+Every store masks an entry's context before it records, prints or sends it. The message, `meta` and the
+stack trace are not masked.
+
+- **By shape:** anything that looks like a secret (a token, an email, a long number) is shortened, piece by
+  piece. `'order 123456789123456789 shipped'` becomes `'order 12...89 shipped'`. Other text is left alone.
+- **By key name:** a value whose key names a secret (`password`, `apiKey`, `secret`, …) is replaced whole with
+  `redact:sensitive-key`, whatever it holds. Extend the list with `sensitive_context_key_names`.
+
+## The `_dangerous` prefix lets a value through. It never hides one.
+
+A context key starting `_dangerous` says "I know this may be sensitive; show it anyway", like React's
+`dangerouslySetInnerHTML`. A store built with `permit_dangerous_context_properties: true` records a string or
+number under such a key exactly as logged. In every other store the prefix does nothing, and the value is
+masked like any other.
+
+| Logged | Default store | Store that permits |
+|---|---|---|
+| `{ id: '123456789123456789' }` | `'12...89'` | `'12...89'` |
+| `{ _dangerous_id: '123456789123456789' }` | `'12...89'` | `'123456789123456789'` |
+| `{ _dangerous_scopes: 'openid email' }` | `'openid email'` | `'openid email'` |
+| `{ secret_scopes: 'openid email' }` | `'redact:sensitive-key'` | `'redact:sensitive-key'` |
+
+To hide a value that does not look like a secret (the last two rows), name its key as one. The prefix will not.
+
+
 # How to cross boundaries
 
 A trace can carry on across a process or message boundary: a web page messaging a browser extension, a worker, a

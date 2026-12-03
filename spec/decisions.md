@@ -504,6 +504,28 @@ identical.
 
 ---
 
+## The `_dangerous` prefix
+
+### dec-dangerous-prefix-only-unmasks
+**A `_dangerous`-prefixed context key only ever asks for more visibility, never less.** It is the caller saying
+"I know this may be sensitive; let it through", like React's `dangerouslySetInnerHTML`. A store built with
+`permit_dangerous_context_properties: true` records a string or number under such a key exactly as logged. In
+every other store the prefix does nothing: the value is masked by shape and redacted by key name exactly as it
+would be under a plain key. To hide a value whatever it holds, the caller names its key as a secret
+(dec-key-based-redaction); the prefix is never the tool for that.
+
+**Rejected: redact an unpermitted `_dangerous` value whole.** It would treat a `_dangerous` value worse than the
+same value under a plain key, inverting the prefix's meaning, and it would wipe already-masked diagnostics
+(error messages, method ids, trace ids) that callers log under the prefix from every default store, to protect
+one key.
+
+**Example — averted misreading:** a consumer logged OAuth scopes as `{ _dangerous_scopes: 'openid email' }`,
+reading the prefix as "hidden unless permitted". Scopes do not look like a secret, so every store, default or
+permitting, recorded them readable. Under `_dangerous_secret_scopes` they behave as intended: `secret` makes a
+default store redact the value, and `_dangerous` makes a permitting store keep it.
+
+---
+
 ## Packaging on GitHub Packages
 
 ### dec-no-optional-peers-on-github-packages
